@@ -14,6 +14,15 @@ class Settings(BaseSettings):
     apifabric_url: str = "http://localhost:5000"
     login_mode: int = 1  # 1 = admin profile
 
+    # UniReport plan check: only users on this plan can connect and use tools.
+    # GET {plan_api_url}?UserId=<email> with header Z-Auth-Token: <ERP token>
+    plan_check_enabled: bool = True
+    plan_api_url: str = ""
+    plan_api_key: str = ""  # optional, sent as X-Internal-Key
+    plan_required: str = "standard"  # matched case-insensitively inside the plan name the API returns
+    plan_cache_seconds: int = 600
+    plan_purchase_url: str = ""  # optional link shown on the "purchase Standard" page
+
     # ERP Data API base URL (the REST service over the stored procedures)
     data_api_url: str = "http://127.0.0.1:8820"
     data_api_timeout_seconds: float = 150

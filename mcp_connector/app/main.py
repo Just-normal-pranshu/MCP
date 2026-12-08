@@ -15,6 +15,7 @@ from starlette.responses import JSONResponse
 from .config import get_settings
 from .data_client import DataApiClient
 from .oauth import SCOPE, ErpOAuthProvider
+from .plan import PlanChecker
 from .store import Store
 from .tools import INSTRUCTIONS, register_tools
 from .web import LoginPages
@@ -25,6 +26,13 @@ logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s 
 store = Store(settings.db_path, settings.encryption_key)
 provider = ErpOAuthProvider(store, settings)
 data_api = DataApiClient(settings.data_api_url, settings.data_api_timeout_seconds)
+
+plans = None
+if settings.plan_check_enabled:
+    if not settings.plan_api_url:
+        raise RuntimeError("ERP_MCP_PLAN_API_URL is required while ERP_MCP_PLAN_CHECK_ENABLED is true.")
+    plans = PlanChecker(settings.plan_api_url, settings.plan_required, settings.plan_cache_seconds,
+                        settings.plan_api_key)
 
 mcp = MCPServer(
     name="zOrder ERP",
@@ -41,9 +49,9 @@ mcp = MCPServer(
         revocation_options=RevocationOptions(enabled=True),
     ),
 )
-register_tools(mcp, store, data_api)
+register_tools(mcp, store, data_api, plans)
 
-pages = LoginPages(store, provider, settings)
+pages = LoginPages(store, provider, settings, plans)
 mcp.custom_route("/login", methods=["GET"])(pages.get_login)
 mcp.custom_route("/login", methods=["POST"])(pages.post_login)
 mcp.custom_route("/login/company", methods=["POST"])(pages.post_company)

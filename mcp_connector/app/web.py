@@ -11,6 +11,7 @@ from starlette.responses import HTMLResponse, RedirectResponse, Response
 from . import apifabric
 from .config import Settings
 from .oauth import ErpOAuthProvider
+from .plan import UNAVAILABLE_MSG as PLAN_UNAVAILABLE_MSG, PlanChecker, PlanUnavailable
 from .store import Store
 
 log = logging.getLogger("erp_mcp.web")
@@ -88,8 +89,9 @@ def _expired() -> HTMLResponse:
 
 
 class LoginPages:
-    def __init__(self, store: Store, provider: ErpOAuthProvider, settings: Settings):
-        self.store, self.provider, self.s = store, provider, settings
+    def __init__(self, store: Store, provider: ErpOAuthProvider, settings: Settings,
+                 plans: PlanChecker | None = None):
+        self.store, self.provider, self.s, self.plans = store, provider, settings, plans
         _HEADERS.update(_headers(settings))
         self._failures: dict[str, list[float]] = {}  # email -> recent failure times (single worker)
 
@@ -143,6 +145,22 @@ customer and supplier reports.</p>
 <button class="ghost" type="submit">Cancel</button></form>
 <p class="note">Your password goes only to zOrder. Claude never sees it, and nothing in the ERP can be changed
 through this connection. Only continue if "Returns to" shows claude.ai or claude.com.</p>""", 401 if error else 200)
+
+    def _plan_required(self, pending: dict) -> HTMLResponse:
+        link = (f'<a class="primary" style="display:block;text-align:center;text-decoration:none" '
+                f'href="{escape(self.s.plan_purchase_url)}" target="_blank" rel="noopener">Purchase UniReport Standard</a>'
+                if self.s.plan_purchase_url else "")
+        return _page("UniReport Standard required", f"""
+<h1>UniReport Standard required</h1>
+<p class="error" role="alert">Purchase UniReport Standard to use this service.</p>
+<p class="lead">This connector is available on the UniReport Standard plan. Your account is on a different plan,
+so Claude was not connected.</p>
+{link}
+<form method="post" action="{escape(self.s.base)}/login/cancel">
+<input type="hidden" name="req" value="{escape(pending['id'])}">
+<input type="hidden" name="csrf" value="{escape(pending['csrf'])}">
+<button class="ghost" type="submit">Back to Claude</button></form>
+<p class="note">Already purchased? Wait a minute, then go back to Claude and select Connect again.</p>""", 403)
 
     def _company_form(self, pending: dict, instances: list[dict], error: str = "") -> HTMLResponse:
         items = "".join(
@@ -206,6 +224,14 @@ choose. You can switch later by asking Claude.</p>
             log.info("login failed for a user (attempt %s)", pending["attempts"] + 1)
             return self._login_form(pending, str(e), email)
         self._failures.pop(key, None)
+
+        if self.plans is not None:  # right password, but only UniReport Standard users may connect
+            try:
+                allowed = await self.plans.is_allowed(result.user_id, result.token)
+            except PlanUnavailable:
+                return self._login_form(pending, PLAN_UNAVAILABLE_MSG, email)
+            if not allowed:
+                return self._plan_required(pending)
 
         session_id = self.store.create_session(result.user_id, result.token, result.instances, result.expires_at)
         log.info("ERP login ok: %d companies", len(result.instances))

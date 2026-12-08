@@ -64,6 +64,25 @@ req = re.search(r'name="req" value="([^"]+)"', page).group(1)
 csrf = re.search(r'name="csrf" value="([^"]+)"', page).group(1)
 check("Login page shows who is asking", "Returns to" in page)
 
+MOCK = sys.argv[4] if len(sys.argv) > 4 else "http://127.0.0.1:5055"
+
+
+def new_login_request() -> tuple[str, str]:
+    resp = c.get("/authorize", params={"response_type": "code", "client_id": cid, "redirect_uri": REDIRECT,
+                                       "code_challenge": challenge, "code_challenge_method": "S256", "state": "p",
+                                       "scope": "erp.read", "resource": RESOURCE})
+    html = c.get(path_of(resp.headers["location"])).text
+    return (re.search(r'name="req" value="([^"]+)"', html).group(1),
+            re.search(r'name="csrf" value="([^"]+)"', html).group(1))
+
+
+ereq, ecsrf = new_login_request()
+r = c.post("/login", data={"req": ereq, "csrf": ecsrf, "email": "essential@demo.test", "password": "demo123"})
+check("Essential-plan user is not connected and is told to purchase Standard",
+      r.status_code == 403 and "Purchase UniReport Standard to use this service" in r.text, str(r.status_code))
+r = c.post("/login/company", data={"req": ereq, "csrf": ecsrf, "instance": "DEMO-INSTANCE-1"})
+check("Essential-plan user cannot skip ahead to the company step", "code=" not in r.headers.get("location", ""))
+
 r = c.post("/login", data={"req": req, "csrf": csrf, "email": "admin@demo.test", "password": "wrong"})
 check("Wrong password is rejected on the page", r.status_code == 401)
 r = c.post("/login", data={"req": req, "csrf": csrf, "email": "admin@demo.test", "password": "demo123"})
@@ -126,6 +145,14 @@ cases = [  # (label, tool, args, expect_error, must_contain)
 for label, name, args, expect_error, must in cases:
     err, txt = tool(name, args)
     check(label, err == expect_error and must in txt, txt[:160])
+
+# ---- plan lapses while the token is still valid ----------------------------------------------
+httpx.post(f"{MOCK}/unireport/plan/_set", params={"UserId": "admin@demo.test", "PlanName": "UniReport Essential"})
+err, txt = tool("erp_status", {})
+check("Tool call is refused once the plan is no longer Standard", err and "UniReport Standard" in txt, txt[:160])
+httpx.post(f"{MOCK}/unireport/plan/_set", params={"UserId": "admin@demo.test", "PlanName": "UniReport Standard"})
+err, txt = tool("erp_status", {})
+check("Tool call works again after buying Standard", not err, txt[:160])
 
 # ---- refresh -------------------------------------------------------------------------------
 new = c.post("/token", data={"grant_type": "refresh_token", "refresh_token": tok["refresh_token"],

@@ -62,6 +62,8 @@ def main() -> int:
         "ERP_MCP_ALLOWED_HOSTS": "127.0.0.1,localhost",
         "ERP_MCP_APIFABRIC_URL": f"http://127.0.0.1:{PORTS['mock']}",
         "ERP_MCP_DATA_API_URL": f"http://127.0.0.1:{PORTS['data']}",
+        "ERP_MCP_PLAN_API_URL": f"http://127.0.0.1:{PORTS['mock']}/unireport/plan",
+        "ERP_MCP_PLAN_CACHE_SECONDS": "0",  # so the smoke test sees plan changes at once
         "ERP_MCP_DB_PATH": str(tmp / "connector.sqlite3"),
         "ERP_MCP_ENCRYPTION_KEY": Fernet.generate_key().decode(),
         "ERP_MCP_ALLOW_LOCALHOST_REDIRECTS": "true" if KEEP else "false",

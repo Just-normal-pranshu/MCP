@@ -18,7 +18,7 @@ class SignIn(BaseModel):
 
 @app.post("/access_token")
 def access_token(body: SignIn):
-    if body.UserId != "admin@demo.test" or body.Password != "demo123":
+    if body.UserId not in ("admin@demo.test", "essential@demo.test") or body.Password != "demo123":
         return {"Success": False, "Message": "Invalid user id or password", "Data": None}
     if body.Mode != 1:
         return {"Success": False, "Message": "No admin profile for this mode", "Data": None}
@@ -50,3 +50,22 @@ def connection(z_auth_token: str = Header(""), instance_id: str = Header("", ali
 @app.get("/internal/calls")
 def calls():
     return CALLS
+
+
+# ---- stand-in for the UniReport plan API (UserId -> plan). Dev only.
+PLANS = {"admin@demo.test": "UniReport Standard", "essential@demo.test": "UniReport Essential"}
+
+
+@app.get("/unireport/plan")
+def plan(UserId: str = "", z_auth_token: str = Header("")):
+    if z_auth_token != "demo-token":
+        raise HTTPException(401, "bad token")
+    if UserId not in PLANS:
+        return {"Success": False, "Message": "User not found", "Data": None}
+    return {"Success": True, "Data": {"UserId": UserId, "PlanName": PLANS[UserId]}}
+
+
+@app.post("/unireport/plan/_set")
+def set_plan(UserId: str, PlanName: str):
+    PLANS[UserId] = PlanName
+    return {"ok": True}
