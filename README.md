@@ -101,12 +101,13 @@ example settings are in `mcp_connector/.env.example` and `data_api/.env.example`
 | `ERP_MCP_PUBLIC_BASE_URL` | yes | `https://aiagent.zorder.in/erp-mcp` | Public HTTPS address of the connector |
 | `ERP_MCP_APIFABRIC_URL` | yes | `http://localhost:5000` | ERP sign-in service (`POST /access_token`) |
 | `ERP_MCP_DATA_API_URL` | yes | `http://127.0.0.1:8820` | Data API address |
-| `ERP_MCP_PLAN_API_URL` | yes* | none | UniReport plan API: `GET {url}?UserId=<email>` with header `Z-Auth-Token`; only users whose plan name contains `ERP_MCP_PLAN_REQUIRED` can connect and use tools. *Required while the plan check is on |
-| `ERP_MCP_PLAN_CHECK_ENABLED` | no | `true` | Turn the UniReport plan check on or off |
-| `ERP_MCP_PLAN_REQUIRED` | no | `standard` | Plan name (or part of it) that is allowed |
-| `ERP_MCP_PLAN_API_KEY` | no | none | Sent as `X-Internal-Key` to the plan API, if it needs one |
+| `ERP_MCP_PLAN_API_URL` | no | `https://api.zorder.in/api/app/zScanner/v2/licenseInfo` | Licence API, called with `?UserId=<email>` and header `Z-Auth-Token`. Only users whose answer contains `ERP_MCP_PLAN_REQUIRED` can connect and use tools; anyone else sees "You don't have access to the UniReport Standard edition." |
+| `ERP_MCP_PLAN_API_METHOD` | no | `GET` | `GET`, or `POST` with `{"UserId": ...}` as JSON |
+| `ERP_MCP_PLAN_CHECK_ENABLED` | no | `true` | Turn the UniReport licence check on or off |
+| `ERP_MCP_PLAN_REQUIRED` | no | `UniReport Standard` | Edition that is allowed (case, spaces and punctuation ignored) |
+| `ERP_MCP_PLAN_API_KEY` | no | none | Sent as `X-Internal-Key` to the licence API, if it needs one |
 | `ERP_MCP_PLAN_CACHE_SECONDS` | no | `600` | How long an allowed result is reused (refusals are re-checked after 60 s) |
-| `ERP_MCP_PLAN_PURCHASE_URL` | no | none | Link on the "purchase UniReport Standard" page |
+| `ERP_MCP_PLAN_PURCHASE_URL` | no | none | Link on the "no access" page |
 | `ERP_MCP_ENCRYPTION_KEY` | yes | none | Fernet key that encrypts stored ERP tokens; keep it outside the data backups |
 | `ERP_MCP_DB_PATH` | no | `erp_mcp.sqlite3` | SQLite file for OAuth clients, tokens and sessions |
 | `ERP_MCP_ALLOWED_HOSTS` | no | `aiagent.zorder.in` | Host headers accepted on `/mcp` |

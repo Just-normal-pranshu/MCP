@@ -14,14 +14,15 @@ class Settings(BaseSettings):
     apifabric_url: str = "http://localhost:5000"
     login_mode: int = 1  # 1 = admin profile
 
-    # UniReport plan check: only users on this plan can connect and use tools.
-    # GET {plan_api_url}?UserId=<email> with header Z-Auth-Token: <ERP token>
+    # UniReport licence check: only users whose licence answer names this edition can connect and use tools.
+    # {plan_api_method} {plan_api_url}?UserId=<email> with header Z-Auth-Token: <ERP token>
     plan_check_enabled: bool = True
-    plan_api_url: str = ""
+    plan_api_url: str = "https://api.zorder.in/api/app/zScanner/v2/licenseInfo"
+    plan_api_method: str = "GET"  # GET or POST (POST sends {"UserId": ...} as JSON)
     plan_api_key: str = ""  # optional, sent as X-Internal-Key
-    plan_required: str = "standard"  # matched case-insensitively inside the plan name the API returns
+    plan_required: str = "UniReport Standard"  # matched ignoring case, spaces and punctuation
     plan_cache_seconds: int = 600
-    plan_purchase_url: str = ""  # optional link shown on the "purchase Standard" page
+    plan_purchase_url: str = ""  # optional link shown on the "no access" page
 
     # ERP Data API base URL (the REST service over the stored procedures)
     data_api_url: str = "http://127.0.0.1:8820"

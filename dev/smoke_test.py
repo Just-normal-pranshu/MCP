@@ -78,8 +78,8 @@ def new_login_request() -> tuple[str, str]:
 
 ereq, ecsrf = new_login_request()
 r = c.post("/login", data={"req": ereq, "csrf": ecsrf, "email": "essential@demo.test", "password": "demo123"})
-check("Essential-plan user is not connected and is told to purchase Standard",
-      r.status_code == 403 and "Purchase UniReport Standard to use this service" in r.text, str(r.status_code))
+check("Essential-plan user is not connected and is told they have no Standard access",
+      r.status_code == 403 and "have access to the UniReport Standard edition" in r.text, str(r.status_code))
 r = c.post("/login/company", data={"req": ereq, "csrf": ecsrf, "instance": "DEMO-INSTANCE-1"})
 check("Essential-plan user cannot skip ahead to the company step", "code=" not in r.headers.get("location", ""))
 
@@ -149,7 +149,7 @@ for label, name, args, expect_error, must in cases:
 # ---- plan lapses while the token is still valid ----------------------------------------------
 httpx.post(f"{MOCK}/unireport/plan/_set", params={"UserId": "admin@demo.test", "PlanName": "UniReport Essential"})
 err, txt = tool("erp_status", {})
-check("Tool call is refused once the plan is no longer Standard", err and "UniReport Standard" in txt, txt[:160])
+check("Tool call is refused once the plan is no longer Standard", err and "access to the UniReport Standard edition" in txt, txt[:160])
 httpx.post(f"{MOCK}/unireport/plan/_set", params={"UserId": "admin@demo.test", "PlanName": "UniReport Standard"})
 err, txt = tool("erp_status", {})
 check("Tool call works again after buying Standard", not err, txt[:160])

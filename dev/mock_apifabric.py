@@ -52,17 +52,18 @@ def calls():
     return CALLS
 
 
-# ---- stand-in for the UniReport plan API (UserId -> plan). Dev only.
+# ---- stand-in for the licenseInfo API (UserId -> edition). Dev only.
 PLANS = {"admin@demo.test": "UniReport Standard", "essential@demo.test": "UniReport Essential"}
 
 
-@app.get("/unireport/plan")
-def plan(UserId: str = "", z_auth_token: str = Header("")):
+@app.get("/licenseInfo")
+def license_info(UserId: str = "", z_auth_token: str = Header("")):
     if z_auth_token != "demo-token":
         raise HTTPException(401, "bad token")
     if UserId not in PLANS:
-        return {"Success": False, "Message": "User not found", "Data": None}
-    return {"Success": True, "Data": {"UserId": UserId, "PlanName": PLANS[UserId]}}
+        return {"Success": False, "Message": "No UniReport Standard licence found", "Data": None}
+    return {"Success": True, "Data": [{"Product": "zScanner", "Edition": "Basic"},
+                                      {"Product": "UniReport", "Edition": PLANS[UserId]}]}
 
 
 @app.post("/unireport/plan/_set")

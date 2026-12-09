@@ -148,19 +148,18 @@ through this connection. Only continue if "Returns to" shows claude.ai or claude
 
     def _plan_required(self, pending: dict) -> HTMLResponse:
         link = (f'<a class="primary" style="display:block;text-align:center;text-decoration:none" '
-                f'href="{escape(self.s.plan_purchase_url)}" target="_blank" rel="noopener">Purchase UniReport Standard</a>'
+                f'href="{escape(self.s.plan_purchase_url)}" target="_blank" rel="noopener">Get UniReport Standard</a>'
                 if self.s.plan_purchase_url else "")
-        return _page("UniReport Standard required", f"""
+        return _page("No access", f"""
 <h1>UniReport Standard required</h1>
-<p class="error" role="alert">Purchase UniReport Standard to use this service.</p>
-<p class="lead">This connector is available on the UniReport Standard plan. Your account is on a different plan,
-so Claude was not connected.</p>
+<p class="error" role="alert">You don't have access to the UniReport Standard edition.</p>
+<p class="lead">This connector works only with the UniReport Standard edition, so Claude was not connected.</p>
 {link}
 <form method="post" action="{escape(self.s.base)}/login/cancel">
 <input type="hidden" name="req" value="{escape(pending['id'])}">
 <input type="hidden" name="csrf" value="{escape(pending['csrf'])}">
 <button class="ghost" type="submit">Back to Claude</button></form>
-<p class="note">Already purchased? Wait a minute, then go back to Claude and select Connect again.</p>""", 403)
+<p class="note">Just got UniReport Standard? Wait a minute, then go back to Claude and select Connect again.</p>""", 403)
 
     def _company_form(self, pending: dict, instances: list[dict], error: str = "") -> HTMLResponse:
         items = "".join(

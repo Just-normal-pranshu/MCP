@@ -47,7 +47,7 @@ nano .env
 #   ERP_MCP_APIFABRIC_URL=https://api.zorder.in
 #   ERP_MCP_DATA_API_URL=http://127.0.0.1:8820
 #   ERP_MCP_DB_PATH=/var/lib/erp-mcp/erp_mcp.sqlite3
-#   ERP_MCP_PLAN_API_URL=<UniReport plan API>   (the connector will not start without it)
+#   ERP_MCP_PLAN_API_URL=https://api.zorder.in/api/app/zScanner/v2/licenseInfo   (UniReport Standard licence check)
 #   (no encryption key here: it goes in /etc/erp-mcp/secret.env, see below)
 # Encryption key in a root-only file, outside the code folder and the data backups
 sudo mkdir -p /etc/erp-mcp
