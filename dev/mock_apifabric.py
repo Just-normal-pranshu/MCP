@@ -22,10 +22,14 @@ def access_token(body: SignIn):
         return {"Success": False, "Message": "Invalid user id or password", "Data": None}
     if body.Mode != 1:
         return {"Success": False, "Message": "No admin profile for this mode", "Data": None}
+    if body.UserId == "essential@demo.test":
+        instances = [{"Id": "DEMO-INSTANCE-3", "Name": "Essential Only Co"}]
+    else:
+        instances = [{"Id": "DEMO-INSTANCE-1", "Name": "zOrder Testing", "ConnString": "should-be-ignored"},
+                     {"Id": "DEMO-INSTANCE-2", "Name": "Second Demo Co"},
+                     {"Id": "DEMO-INSTANCE-3", "Name": "Essential Only Co"}]
     return {"Success": True, "Message": "Record retirve successfully", "Data": {
-        "Token": "demo-token", "TokenValidity": "2099-01-01T00:00:00",
-        "Instances": [{"Id": "DEMO-INSTANCE-1", "Name": "zOrder Testing", "ConnString": "should-be-ignored"},
-                      {"Id": "DEMO-INSTANCE-2", "Name": "Second Demo Co"}]}}
+        "Token": "demo-token", "TokenValidity": "2099-01-01T00:00:00", "Instances": instances}}
 
 
 # ---- stand-in for the ERP "connection details" API (Token + Instance -> DB details). Dev only.
@@ -52,21 +56,31 @@ def calls():
     return CALLS
 
 
-# ---- stand-in for the licenseInfo API (UserId -> edition). Dev only.
-PLANS = {"admin@demo.test": "UniReport Standard", "essential@demo.test": "UniReport Essential"}
+# ---- stand-in for licenseInfo (instance -> UniReports edition), same shape as the real API. Dev only.
+from pydantic import BaseModel as _BM  # noqa: E402
+
+PLANS = {"DEMO-INSTANCE-1": "Standard", "DEMO-INSTANCE-2": "Standard", "DEMO-INSTANCE-3": "Essential"}
 
 
-@app.get("/licenseInfo")
-def license_info(UserId: str = "", z_auth_token: str = Header("")):
+class LicenseQuery(_BM):
+    baseProductId: str = ""
+
+
+@app.post("/licenseInfo")
+def license_info(q: LicenseQuery, z_auth_token: str = Header(""),
+                 instance_id: str = Header("", alias="Instance_Id", convert_underscores=False)):
     if z_auth_token != "demo-token":
-        raise HTTPException(401, "bad token")
-    if UserId not in PLANS:
-        return {"Success": False, "Message": "No UniReport Standard licence found", "Data": None}
-    return {"Success": True, "Data": [{"Product": "zScanner", "Edition": "Basic"},
-                                      {"Product": "UniReport", "Edition": PLANS[UserId]}]}
+        return {"Data": None, "Success": False, "StatusCode": 401, "ErrorCode": 1, "Message": "Invalid token"}
+    edition = PLANS.get(instance_id)
+    rows = [] if not edition or q.baseProductId != "U01" else [{
+        "ProductId": "U0102" if edition == "Standard" else "U0101", "ProductCategory": "UniReports",
+        "ProductDescription": f"UniReports {edition} (1 Year Subscription)", "ProductName": f"UniReports {edition}",
+        "BaseProductId": "U01", "BaseProductName": "UniReports", "IsOnTrial": True,
+        "ValidUpto": "2099-03-31T00:00:00", "IsValidLicense": True}]
+    return {"Data": rows, "Success": True, "StatusCode": 0, "ErrorCode": 0, "Message": "Success"}
 
 
-@app.post("/unireport/plan/_set")
-def set_plan(UserId: str, PlanName: str):
-    PLANS[UserId] = PlanName
+@app.post("/licenseInfo/_set")
+def set_plan(instance: str, edition: str):
+    PLANS[instance] = edition
     return {"ok": True}

@@ -31,8 +31,8 @@ plans = None
 if settings.plan_check_enabled:
     if not settings.plan_api_url:
         raise RuntimeError("ERP_MCP_PLAN_API_URL is required while ERP_MCP_PLAN_CHECK_ENABLED is true.")
-    plans = PlanChecker(settings.plan_api_url, settings.plan_required, settings.plan_cache_seconds,
-                        settings.plan_api_key, settings.plan_api_method)
+    plans = PlanChecker(settings.plan_api_url, settings.plan_base_product_id, settings.plan_required,
+                        settings.plan_cache_seconds, settings.plan_api_key)
 
 mcp = MCPServer(
     name="zOrder ERP",

@@ -101,10 +101,10 @@ example settings are in `mcp_connector/.env.example` and `data_api/.env.example`
 | `ERP_MCP_PUBLIC_BASE_URL` | yes | `https://aiagent.zorder.in/erp-mcp` | Public HTTPS address of the connector |
 | `ERP_MCP_APIFABRIC_URL` | yes | `http://localhost:5000` | ERP sign-in service (`POST /access_token`) |
 | `ERP_MCP_DATA_API_URL` | yes | `http://127.0.0.1:8820` | Data API address |
-| `ERP_MCP_PLAN_API_URL` | no | `https://api.zorder.in/api/app/zScanner/v2/licenseInfo` | Licence API, called with `?UserId=<email>` and header `Z-Auth-Token`. Only users whose answer contains `ERP_MCP_PLAN_REQUIRED` can connect and use tools; anyone else sees "You don't have access to the UniReport Standard edition." |
-| `ERP_MCP_PLAN_API_METHOD` | no | `GET` | `GET`, or `POST` with `{"UserId": ...}` as JSON |
+| `ERP_MCP_PLAN_API_URL` | no | `https://api.zorder.in/api/app/zScanner/v2/licenseInfo` | Licence API, called per company with `POST`, headers `Z-Auth-Token` + `Instance_Id`, body `{"baseProductId": ...}`. Only companies with a row for that base product, `IsValidLicense: true` and `ERP_MCP_PLAN_REQUIRED` in `ProductName` can be connected; with none, the user sees "You don't have access to the UniReport Standard edition." |
+| `ERP_MCP_PLAN_BASE_PRODUCT_ID` | no | `U01` | Base product sent to the licence API (UniReports) |
 | `ERP_MCP_PLAN_CHECK_ENABLED` | no | `true` | Turn the UniReport licence check on or off |
-| `ERP_MCP_PLAN_REQUIRED` | no | `UniReport Standard` | Edition that is allowed (case, spaces and punctuation ignored) |
+| `ERP_MCP_PLAN_REQUIRED` | no | `Standard` | Text that must appear in the licence's `ProductName` (case ignored) |
 | `ERP_MCP_PLAN_API_KEY` | no | none | Sent as `X-Internal-Key` to the licence API, if it needs one |
 | `ERP_MCP_PLAN_CACHE_SECONDS` | no | `600` | How long an allowed result is reused (refusals are re-checked after 60 s) |
 | `ERP_MCP_PLAN_PURCHASE_URL` | no | none | Link on the "no access" page |

@@ -45,14 +45,14 @@ zOrder ERP (read-only) for retail admins. Data comes from the company selected a
 
 def register_tools(mcp: MCPServer, store: Store, data: DataApiClient, plans: PlanChecker | None = None) -> None:
 
-    async def session() -> ErpSession:
+    async def session(check_plan: bool = True) -> ErpSession:
         token = get_access_token()
         s = store.get_session(token.subject) if token and token.subject else None
         if s is None:
             raise ToolError(RECONNECT_MSG)
-        if plans is not None:  # the plan can lapse while Claude's token is still valid
+        if check_plan and plans is not None and s.selected_instance_id:  # a licence can lapse while Claude's token is valid
             try:
-                allowed = await plans.is_allowed(s.user_id, s.erp_token)
+                allowed = await plans.is_allowed(s.erp_token, s.selected_instance_id)
             except PlanUnavailable:
                 raise ToolError(PLAN_UNAVAILABLE_MSG)
             if not allowed:
@@ -107,7 +107,7 @@ def register_tools(mcp: MCPServer, store: Store, data: DataApiClient, plans: Pla
         company_name: Annotated[str, Field(description="Company name (or part of it), or its index in the company list")],
     ) -> dict:
         """Change the active company for all following questions. Only changes this connector session."""
-        s = await session()
+        s = await session(check_plan=False)  # the target company is checked below
         q = company_name.strip().lower()
         match = None
         if q.isdigit() and int(q) < len(s.instances):
@@ -119,6 +119,13 @@ def register_tools(mcp: MCPServer, store: Store, data: DataApiClient, plans: Pla
             if match is None:
                 opts = ", ".join(i["name"] for i in (part or s.instances))
                 raise ToolError(f"'{company_name}' did not match exactly one company. Options: {opts}")
+        if plans is not None:
+            try:
+                licensed = await plans.is_allowed(s.erp_token, match["id"])
+            except PlanUnavailable:
+                raise ToolError(PLAN_UNAVAILABLE_MSG)
+            if not licensed:
+                raise ToolError(f"{match['name']}: {UPGRADE_MSG}")
         store.select_instance(s.id, match["id"])
         return {"active_company": match["name"]}
 

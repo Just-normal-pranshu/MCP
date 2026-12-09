@@ -11,7 +11,7 @@ from starlette.responses import HTMLResponse, RedirectResponse, Response
 from . import apifabric
 from .config import Settings
 from .oauth import ErpOAuthProvider
-from .plan import UNAVAILABLE_MSG as PLAN_UNAVAILABLE_MSG, PlanChecker, PlanUnavailable
+from .plan import UNAVAILABLE_MSG as PLAN_UNAVAILABLE_MSG, PlanChecker
 from .store import Store
 
 log = logging.getLogger("erp_mcp.web")
@@ -153,7 +153,8 @@ through this connection. Only continue if "Returns to" shows claude.ai or claude
         return _page("No access", f"""
 <h1>UniReport Standard required</h1>
 <p class="error" role="alert">You don't have access to the UniReport Standard edition.</p>
-<p class="lead">This connector works only with the UniReport Standard edition, so Claude was not connected.</p>
+<p class="lead">This connector works only for companies on the UniReport Standard edition. None of the companies
+on your account has it, so Claude was not connected.</p>
 {link}
 <form method="post" action="{escape(self.s.base)}/login/cancel">
 <input type="hidden" name="req" value="{escape(pending['id'])}">
@@ -224,13 +225,13 @@ choose. You can switch later by asking Claude.</p>
             return self._login_form(pending, str(e), email)
         self._failures.pop(key, None)
 
-        if self.plans is not None:  # right password, but only UniReport Standard users may connect
-            try:
-                allowed = await self.plans.is_allowed(result.user_id, result.token)
-            except PlanUnavailable:
-                return self._login_form(pending, PLAN_UNAVAILABLE_MSG, email)
-            if not allowed:
+        if self.plans is not None:  # right password; only companies with UniReports Standard can be connected
+            licensed, failed = await self.plans.licensed(result.token, result.instances)
+            if not licensed:
+                if failed:
+                    return self._login_form(pending, PLAN_UNAVAILABLE_MSG, email)
                 return self._plan_required(pending)
+            result.instances = licensed
 
         session_id = self.store.create_session(result.user_id, result.token, result.instances, result.expires_at)
         log.info("ERP login ok: %d companies", len(result.instances))

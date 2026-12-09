@@ -78,17 +78,20 @@ def new_login_request() -> tuple[str, str]:
 
 ereq, ecsrf = new_login_request()
 r = c.post("/login", data={"req": ereq, "csrf": ecsrf, "email": "essential@demo.test", "password": "demo123"})
-check("Essential-plan user is not connected and is told they have no Standard access",
+check("User whose only company is on Essential is not connected and is told they have no Standard access",
       r.status_code == 403 and "have access to the UniReport Standard edition" in r.text, str(r.status_code))
-r = c.post("/login/company", data={"req": ereq, "csrf": ecsrf, "instance": "DEMO-INSTANCE-1"})
-check("Essential-plan user cannot skip ahead to the company step", "code=" not in r.headers.get("location", ""))
+r = c.post("/login/company", data={"req": ereq, "csrf": ecsrf, "instance": "DEMO-INSTANCE-3"})
+check("That user cannot skip ahead to the company step", "code=" not in r.headers.get("location", ""))
 
 r = c.post("/login", data={"req": req, "csrf": csrf, "email": "admin@demo.test", "password": "wrong"})
 check("Wrong password is rejected on the page", r.status_code == 401)
 r = c.post("/login", data={"req": req, "csrf": csrf, "email": "admin@demo.test", "password": "demo123"})
 check("Right password continues", r.status_code == 303)
 page = c.get(f"/login?req={req}").text
-check("Company picker lists both demo companies", "zOrder Testing" in page and "Second Demo Co" in page)
+check("Company picker lists both Standard companies", "zOrder Testing" in page and "Second Demo Co" in page)
+check("Company picker hides the company on Essential", "Essential Only Co" not in page)
+r = c.post("/login/company", data={"req": req, "csrf": csrf, "instance": "DEMO-INSTANCE-3"})
+check("Essential company cannot be chosen by posting its id", "code=" not in r.headers.get("location", ""))
 r = c.post("/login/company", data={"req": req, "csrf": csrf, "instance": "DEMO-INSTANCE-1"})
 cb = r.headers.get("location", "")
 q = parse_qs(urlparse(cb).query)
@@ -147,10 +150,14 @@ for label, name, args, expect_error, must in cases:
     check(label, err == expect_error and must in txt, txt[:160])
 
 # ---- plan lapses while the token is still valid ----------------------------------------------
-httpx.post(f"{MOCK}/unireport/plan/_set", params={"UserId": "admin@demo.test", "PlanName": "UniReport Essential"})
+httpx.post(f"{MOCK}/licenseInfo/_set", params={"instance": "DEMO-INSTANCE-2", "edition": "Essential"})
 err, txt = tool("erp_status", {})
 check("Tool call is refused once the plan is no longer Standard", err and "access to the UniReport Standard edition" in txt, txt[:160])
-httpx.post(f"{MOCK}/unireport/plan/_set", params={"UserId": "admin@demo.test", "PlanName": "UniReport Standard"})
+err, txt = tool("erp_switch_company", {"company_name": "second"})
+check("Switching to an unlicensed company is refused", err and "UniReport Standard" in txt, txt[:160])
+err, txt = tool("erp_switch_company", {"company_name": "zOrder Testing"})
+check("Can still switch away to a licensed company", not err and "zOrder Testing" in txt, txt[:160])
+httpx.post(f"{MOCK}/licenseInfo/_set", params={"instance": "DEMO-INSTANCE-2", "edition": "Standard"})
 err, txt = tool("erp_status", {})
 check("Tool call works again after buying Standard", not err, txt[:160])
 
