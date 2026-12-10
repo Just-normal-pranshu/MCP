@@ -161,6 +161,19 @@ httpx.post(f"{MOCK}/licenseInfo/_set", params={"instance": "DEMO-INSTANCE-2", "e
 err, txt = tool("erp_status", {})
 check("Tool call works again after buying Standard", not err, txt[:160])
 
+# ---- renewal reminder in the last week ----------------------------------------------------------
+import datetime as _dt
+soon = (_dt.datetime.now(_dt.timezone(_dt.timedelta(hours=5, minutes=30))).date() + _dt.timedelta(days=3))
+httpx.post(f"{MOCK}/licenseInfo/_set", params={"instance": "DEMO-INSTANCE-1", "valid_upto": f"{soon}T00:00:00"})
+err, txt = tool("erp_status", {})
+check("Reminder appears when the subscription ends in 3 days",
+      not err and "subscription_notice" in txt and "ending in 3 days" in txt, txt[:220])
+err, txt = tool("erp_sales_summary", {"group_by": ["brand"]})
+check("Data tools carry the reminder too", not err and "ending in 3 days" in txt, txt[:220])
+httpx.post(f"{MOCK}/licenseInfo/_set", params={"instance": "DEMO-INSTANCE-1", "valid_upto": "2099-03-31T00:00:00"})
+err, txt = tool("erp_status", {})
+check("No reminder when the subscription is far from ending", not err and "subscription_notice" not in txt, txt[:220])
+
 # ---- refresh -------------------------------------------------------------------------------
 new = c.post("/token", data={"grant_type": "refresh_token", "refresh_token": tok["refresh_token"],
                              "client_id": cid, "client_secret": csec}).json()

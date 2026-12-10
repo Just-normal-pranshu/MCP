@@ -101,7 +101,7 @@ example settings are in `mcp_connector/.env.example` and `data_api/.env.example`
 | `ERP_MCP_PUBLIC_BASE_URL` | yes | `https://aiagent.zorder.in/erp-mcp` | Public HTTPS address of the connector |
 | `ERP_MCP_APIFABRIC_URL` | yes | `http://localhost:5000` | ERP sign-in service (`POST /access_token`) |
 | `ERP_MCP_DATA_API_URL` | yes | `http://127.0.0.1:8820` | Data API address |
-| `ERP_MCP_PLAN_API_URL` | no | `https://api.zorder.in/api/app/zScanner/v2/licenseInfo` | Licence API, called per company with `POST`, headers `Z-Auth-Token` + `Instance_Id`, body `{"baseProductId": ...}`. Only companies with a row for that base product, `IsValidLicense: true` and `ERP_MCP_PLAN_REQUIRED` in `ProductName` can be connected; with none, the user sees "You don't have access to the UniReport Standard edition." |
+| `ERP_MCP_PLAN_API_URL` | no | `https://api.zorder.in/api/app/zScanner/v2/licenseInfo` | Licence API, called per company with `POST`, headers `Z-Auth-Token` + `Instance_Id`, body `{"baseProductId": ...}`. Only companies with a row for that base product, `IsValidLicense: true` and `ERP_MCP_PLAN_REQUIRED` in `ProductName` can be connected; with none, the user sees "You don't have access to the UniReport Standard edition." When `ValidUpto` is 7 days away or less, every tool result carries a `subscription_notice` renewal reminder that Claude passes on. |
 | `ERP_MCP_PLAN_BASE_PRODUCT_ID` | no | `U01` | Base product sent to the licence API (UniReports) |
 | `ERP_MCP_PLAN_CHECK_ENABLED` | no | `true` | Turn the UniReport licence check on or off |
 | `ERP_MCP_PLAN_REQUIRED` | no | `Standard` | Text that must appear in the licence's `ProductName` (case ignored) |

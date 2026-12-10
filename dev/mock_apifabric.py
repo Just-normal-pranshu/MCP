@@ -60,6 +60,7 @@ def calls():
 from pydantic import BaseModel as _BM  # noqa: E402
 
 PLANS = {"DEMO-INSTANCE-1": "Standard", "DEMO-INSTANCE-2": "Standard", "DEMO-INSTANCE-3": "Essential"}
+VALID_UPTO = {}  # instance -> "YYYY-MM-DDT00:00:00"; default far in the future
 
 
 class LicenseQuery(_BM):
@@ -76,11 +77,14 @@ def license_info(q: LicenseQuery, z_auth_token: str = Header(""),
         "ProductId": "U0102" if edition == "Standard" else "U0101", "ProductCategory": "UniReports",
         "ProductDescription": f"UniReports {edition} (1 Year Subscription)", "ProductName": f"UniReports {edition}",
         "BaseProductId": "U01", "BaseProductName": "UniReports", "IsOnTrial": True,
-        "ValidUpto": "2099-03-31T00:00:00", "IsValidLicense": True}]
+        "ValidUpto": VALID_UPTO.get(instance_id, "2099-03-31T00:00:00"), "IsValidLicense": True}]
     return {"Data": rows, "Success": True, "StatusCode": 0, "ErrorCode": 0, "Message": "Success"}
 
 
 @app.post("/licenseInfo/_set")
-def set_plan(instance: str, edition: str):
-    PLANS[instance] = edition
+def set_plan(instance: str, edition: str = "", valid_upto: str = ""):
+    if edition:
+        PLANS[instance] = edition
+    if valid_upto:
+        VALID_UPTO[instance] = valid_upto
     return {"ok": True}
